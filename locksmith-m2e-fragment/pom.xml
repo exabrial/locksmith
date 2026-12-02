@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>com.github.exabrial.locksmith</groupId>
+		<artifactId>locksmith-parent</artifactId>
+		<version>1.2.0-SNAPSHOT</version>
+	</parent>
+
+	<artifactId>locksmith-m2e-fragment</artifactId>
+	<name>${project.artifactId}</name>
+	<description>OSGi fragment that adds the Locksmith Maven extension to the Eclipse m2e embedded Maven runtime</description>
+
+	<properties>
+		<fragment.extension.jar>locksmith-maven-extension.jar</fragment.extension.jar>
+	</properties>
+
+	<dependencies>
+		<dependency>
+			<groupId>com.github.exabrial.locksmith</groupId>
+			<artifactId>locksmith-maven-extension</artifactId>
+			<scope>provided</scope>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>build-helper-maven-plugin</artifactId>
+				<version>3.6.1</version>
+				<executions>
+					<execution>
+						<id>parse-version</id>
+						<goals>
+							<goal>parse-version</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-dependency-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>embed-extension</id>
+						<phase>prepare-package</phase>
+						<goals>
+							<goal>copy-dependencies</goal>
+						</goals>
+						<configuration>
+							<includeArtifactIds>locksmith-maven-extension</includeArtifactIds>
+							<excludeTransitive>true</excludeTransitive>
+							<stripVersion>true</stripVersion>
+							<outputDirectory>${project.build.outputDirectory}</outputDirectory>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-jar-plugin</artifactId>
+				<configuration>
+					<archive>
+						<manifestEntries>
+							<Bundle-ManifestVersion>2</Bundle-ManifestVersion>
+							<Bundle-SymbolicName>com.github.exabrial.locksmith.m2e</Bundle-SymbolicName>
+							<Bundle-Name>${project.artifactId}</Bundle-Name>
+							<Bundle-Version>${parsedVersion.osgiVersion}</Bundle-Version>
+							<Fragment-Host>org.eclipse.m2e.maven.runtime</Fragment-Host>
+							<Bundle-ClassPath>${fragment.extension.jar}</Bundle-ClassPath>
+						</manifestEntries>
+					</archive>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+</project>

@@ -69,7 +69,7 @@ A global installation puts the locksmith extension jar in Maven's `lib/ext` fold
 You may copy the jar by hand. The better way is to use this script below to download and verify the GPG signature of the extension jar:
 
 ```bash
-LOCKSMITH_VERSION=1.1.0
+LOCKSMITH_VERSION=1.2.0
 
 gpg --keyserver hkps://keys.openpgp.org --recv-keys 871638A21A7F2C38066471420306A354336B4F0D
 
@@ -100,7 +100,7 @@ Create `.mvn/extensions.xml` in the project root:
     <extension>
         <groupId>com.github.exabrial.locksmith</groupId>
         <artifactId>locksmith-maven-extension</artifactId>
-        <version>1.1.0</version>
+        <version>1.2.0</version>
     </extension>
 </extensions>
 ```
@@ -132,12 +132,47 @@ If all you were trying to do is secure your secrets, thats it! You're done!
 
 ### Eclipse integration
 
-Eclipse uses it's own maven by default. You may switch to an external version, but I think the better route is to put the extension in the embedded version. You may execute the following to copy the jar into Eclipse. Restart the IDE afterwards.
+Eclipse m2e always resolves dependencies with its embedded Maven, even if you configure an external Maven installation. m2e does not read Maven's `lib/ext` folder, so Method 1 has no effect inside Eclipse. Copying the extension jar into the m2e runtime `jars/` folder does not work either: the runtime bundle only loads the jars listed in its `Bundle-ClassPath`.
+
+Instead, install the `locksmith-m2e-fragment` jar. It is an OSGi fragment that attaches to the `org.eclipse.m2e.maven.runtime` bundle and puts the Locksmith extension on its classpath. It goes in the Eclipse `dropins` folder, so you do not edit any m2e files.
+
+Eclipse must run on Java 25 or later. To check, open Help → About Eclipse → Installation Details → Configuration, and find `java.version`.
+
+Use this script to download, verify, and install the fragment:
 
 ```bash
-EXT_DIR="$(mvn --version | sed -n 's/Maven home: //p')/lib/ext"
-cp -v "${EXT_DIR}"/locksmith-maven-extension-*.jar \
-   /Applications/Eclipse.app/Contents/Eclipse/plugins/org.eclipse.m2e.maven.runtime_*/jars/
+LOCKSMITH_VERSION=1.2.0
+ECLIPSE_HOME=/Applications/Eclipse.app/Contents/Eclipse
+
+gpg --keyserver hkps://keys.openpgp.org --recv-keys 871638A21A7F2C38066471420306A354336B4F0D
+
+rm -rf /tmp/locksmith-stage
+mkdir -p /tmp/locksmith-stage
+cd /tmp/locksmith-stage
+
+URL=https://repo1.maven.org/maven2/com/github/exabrial/locksmith/locksmith-m2e-fragment/${LOCKSMITH_VERSION}/locksmith-m2e-fragment-${LOCKSMITH_VERSION}
+curl -sO "${URL}.jar" -O "${URL}.jar.asc"
+
+gpg --verify "locksmith-m2e-fragment-${LOCKSMITH_VERSION}.jar.asc"
+
+mkdir -p "${ECLIPSE_HOME}/dropins"
+mv -v "locksmith-m2e-fragment-${LOCKSMITH_VERSION}.jar" "${ECLIPSE_HOME}/dropins/"
+
+rm -rfv /tmp/locksmith-stage
+```
+
+Quit Eclipse, then start it once with `-clean` so OSGi attaches the fragment:
+
+```bash
+/Applications/Eclipse.app/Contents/MacOS/eclipse -clean
+```
+
+If m2e already failed to authenticate before you installed the fragment, Maven cached those failures in your local repository. To clear them, select your projects, press Alt+F5, and select **Force Update of Snapshots/Releases**.
+
+To uninstall, remove the jar and start Eclipse once with `-clean`:
+
+```bash
+rm -v /Applications/Eclipse.app/Contents/Eclipse/dropins/locksmith-m2e-fragment-*.jar
 ```
 
 ### Maven Plugin
@@ -150,7 +185,7 @@ Essentially, use the Maven plugin when you need a password as a Maven project pr
 <plugin>
     <groupId>com.github.exabrial.locksmith</groupId>
     <artifactId>locksmith-maven-plugin</artifactId>
-    <version>1.1.0</version>
+    <version>1.2.0</version>
     <executions>
         <execution>
             <goals>
@@ -303,6 +338,7 @@ Install the extension jar into `lib/ext` and create a `settings-security.xml` if
 | `locksmith` | Core library. Reads a generic password item from the macOS Keychain with Java FFM (Panama). Falls back to a forwarded socket if the Keychain is not available. |
 | `locksmith-maven-plugin` | Maven plugin. Sets a Keychain password as a Maven project property during the `validate` phase. Use this when a plugin reads credentials from a property. |
 | `locksmith-maven-extension` | Maven core extension. Decrypts `<server>` passwords in `settings.xml` at startup. Use this for `<distributionManagement>`, repository authentication, and wagon credentials. |
+| `locksmith-m2e-fragment` | OSGi fragment for Eclipse m2e. Embeds the shaded `locksmith-maven-extension` jar and attaches it to the `org.eclipse.m2e.maven.runtime` bundle. |
 
 #### Notes to future self
 
@@ -366,4 +402,13 @@ cd ~/opensource/locksmith
 rm -rfv "$(dirname "$(which mvn)")/../lib/ext/"/locksmith*
 mvn clean install
 cp -v locksmith-maven-extension/target/locksmith-maven-extension-*.jar "$(dirname "$(which mvn)")/../lib/ext/"
+```
+
+##### Install the Eclipse fragment during development:
+
+```
+cd ~/opensource/locksmith
+rm -fv /Applications/Eclipse.app/Contents/Eclipse/dropins/locksmith-m2e-fragment-*.jar
+cp -v locksmith-m2e-fragment/target/locksmith-m2e-fragment-*.jar /Applications/Eclipse.app/Contents/Eclipse/dropins/
+/Applications/Eclipse.app/Contents/MacOS/eclipse -clean
 ```
