@@ -1,6 +1,8 @@
 # Locksmith
 
-Give Maven the ability to use the macOS Keychain, or defer to a Unix Socket, giving you the ability to defer to a custom password manager.
+Stop storing passwords in settings.xml.
+
+Give Maven the ability to use the macOS Keychain, or any custom password manager, by defering to a Unix Socket.
 
 ⭐ Before you leave, ⭐ Leave a star! ⭐ Thanks! :) ⭐
 
