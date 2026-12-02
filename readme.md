@@ -1,8 +1,8 @@
 # Locksmith
 
-Stop storing passwords in settings.xml.
+Stop storing passwords in settings.xml. Give Maven the ability to use the macOS Keychain.
 
-Give Maven the ability to use the macOS Keychain, or any custom password manager, by defering to a Unix Socket.
+(or any custom password manager really, or a unix socket)
 
 ⭐ Before you leave, ⭐ Leave a star! ⭐ Thanks! :) ⭐
 
